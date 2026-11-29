@@ -17,15 +17,34 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+      - name: UploadEnv
+        run: |
+          set -e
+          cat > .env << EOF
+          POSTGRES_HOST=127.0.0.1
+          POSTGRES_PORT=8083
+          POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_USER=${{ secrets.POSTGRES_USER }}
+          POSTGRES_DB=${{ secrets.POSTGRES_DB }}
+          SECRET_KEY=${{ secrets.SECRET_KEY }}
+          DEBUG=True
+          CELERY_PORT=6380
+          CELERY_BROKER_URL=redis://localhost:6380/0
+          CELERY_RESULT_BACKEND=redis://localhost:6380/1
+          ALLOWED_HOSTS=127.0.0.1,localhost,195.133.194.120,teacherrag.ru
+          UPDATE_SECRET=${{ secrets.UPDATE_SECRET }}
+          EOF
+          scp -i ~/.ssh/deploy_key .env \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/TeacherRag/.env
       - name: Deploy
         run: |
           ssh -i ~/.ssh/deploy_key \
               -o StrictHostKeyChecking=yes \
               ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-              'set -e
-               cd /opt/TeacherRag
-               git fetch origin
-               git reset --hard origin/main
-               docker compose up -d --build
-               docker compose run --rm teacher_api python manage.py migrate
-              '
+          "set -e
+          cd /opt/TeacherRag
+          git fetch origin
+          git reset --hard origin/main
+          docker compose up -d --build
+          docker compose run --rm teacher_api python manage.py migrate
+          "
