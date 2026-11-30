@@ -52,3 +52,11 @@ class LessonResponseSchema(ModelSchema):
         fields = "__all__"
         exclude = ["embedding"]
 
+
+class DetailResponseSchema(Schema):
+    detail: str = Field(description="Данное ответа", default="")
+
+
+class UpdateInfoSchema(Schema):
+    date: str = Field(description="Дата последнего обновления приложения")
+

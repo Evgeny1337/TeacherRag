@@ -36,6 +36,8 @@ services:
       CSRF_TRUSTED_ORIGINS: https://teacherrag.ru
     ports:
       - "127.0.0.1:8003:8000"
+    volumes:
+      - /var/www/updates:/var/www/updates:ro
     restart: always
 
 
