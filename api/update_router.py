@@ -2,7 +2,7 @@ import json
 from http import HTTPStatus
 from pathlib import Path as PathLib
 
-from django.http import HttpRequest
+from django.http import HttpRequest, FileResponse
 from ninja import Router, Status
 
 from api.auth import ApiKeyAuth
@@ -32,3 +32,24 @@ def info(request: HttpRequest):
             {"detail": "Не удалось прочитать дату обновления"},
         )
     return Status(HTTPStatus.OK, {"date": date})
+
+
+#TODO X-Accel-Redirect на nginx
+@update_router.get(
+    "/download",
+    response={
+        HTTPStatus.NOT_FOUND: DetailResponseSchema,
+        HTTPStatus.UNAUTHORIZED: DetailResponseSchema,
+    }
+)
+def update(request: HttpRequest):
+    target_file = PathLib("/var/www/updates/TeacherAgent.zip")
+    if not target_file.exists():
+        return Status(HTTPStatus.NOT_FOUND, {"detail": "Приложение не найдено"})
+    return FileResponse(
+        open(target_file, "rb"),
+        content_type="application/zip",
+        as_attachment=True,
+        filename="TeacherAgent.zip",
+    )
+
