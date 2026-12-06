@@ -38,6 +38,24 @@ class StageCandidate(BaseModel):
 class StageDiscovery(BaseModel):
     stages: list[StageCandidate] = Field(default_factory=list)
 
+    @staticmethod
+    def _canon_name(stage: StageCandidate) -> str:
+        return (stage.matched_known or stage.stage_name).strip().lower()
+
+    def _merge(self, incoming: list[StageCandidate], *, prepend: bool = False) -> "StageDiscovery":
+        seen = {self._canon_name(s) for s in self.stages}
+        fresh = []
+        for stage in incoming:
+            if stage.is_junk:
+                continue
+            key = self._canon_name(stage)
+            if key in seen:
+                continue
+            seen.add(key)
+            fresh.append(stage)
+        stages = [*fresh, *self.stages] if prepend else [*self.stages, *fresh]
+        return StageDiscovery(stages=stages)
+
     def __bool__(self):
         return bool(self.stages)
 
@@ -53,20 +71,20 @@ class StageDiscovery(BaseModel):
 
     def __add__(self, other):
         if isinstance(other, StageDiscovery):
-            return StageDiscovery(stages=[*self.stages, *other.stages])
+            return self._merge(other.stages)
         if isinstance(other, list) and all(
             isinstance(stage, StageCandidate) for stage in other
         ):
-            return StageDiscovery(stages=[*self.stages, *other])
+            return self._merge(other)
         return NotImplemented
 
     def __radd__(self, other):
         if isinstance(other, StageDiscovery):
-            return StageDiscovery(stages=[*other.stages, *self.stages])
+            return self._merge(other.stages, prepend=True)
         if isinstance(other, list) and all(
             isinstance(stage, StageCandidate) for stage in other
         ):
-            return StageDiscovery(stages=[*other, *self.stages])
+            return self._merge(other, prepend=True)
         return NotImplemented
 
 
@@ -177,8 +195,9 @@ def plan_stage(
        SystemMessage(content=system_prompt),
        HumanMessage(content=user_prompt),
     ]
-    response = structured_llm.invoke(messages)
-    return response
+    stage_discovery: StageDiscovery = structured_llm.invoke(messages)
+
+    return stage_discovery
 
 
 def main():
