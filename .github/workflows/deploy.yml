@@ -27,6 +27,7 @@ jobs:
           POSTGRES_USER=${{ secrets.POSTGRES_USER }}
           POSTGRES_DB=${{ secrets.POSTGRES_DB }}
           SECRET_KEY=${{ secrets.SECRET_KEY }}
+          API_KEY=${{ secrets.API_KEY }}
           DEBUG=True
           CELERY_PORT=6380
           CELERY_BROKER_URL=redis://localhost:6380/0
