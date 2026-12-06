@@ -5,14 +5,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY requirements.txt .
 
-RUN pip install --no-cache-dir -r requirements.txt
-
+# gcc нужен для сборки tree-sitter; torch — только CPU, без CUDA
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    gcc \
+    g++ \
+    build-essential \
+ && pip install --no-cache-dir torch==2.15.0 \
+    --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --no-cache-dir -r requirements.txt \
+ && apt-get purge -y --auto-remove gcc g++ build-essential \
+ && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 
